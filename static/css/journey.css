@@ -1,14 +1,90 @@
 /* "The loop in motion" — scroll-driven 3D journey page. Self-contained. */
 
-.jr{width:100vw;margin-left:calc(50% - 50vw);margin-top:-24px;height:520vh;position:relative}
+/* ============================================================================
+   Boot loader: a pill that becomes a delivery truck and drives away.
+   ========================================================================== */
+.ld{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;
+  background:radial-gradient(120% 90% at 50% 30%,#12241c 0%,#0b1512 55%,#070d0b 100%);
+  transition:opacity .6s ease}
+.ld.out{opacity:0;pointer-events:none}
+.ld-in{display:flex;flex-direction:column;align-items:center;gap:26px;transform:translateY(-6px)}
+.ld-mark{display:flex;align-items:center;gap:10px;color:#eafff3;font:700 17px Inter,system-ui,sans-serif;
+  letter-spacing:-.01em;opacity:0;animation:ldIn .5s ease forwards}
+.ld-dot{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:15px;
+  background:linear-gradient(135deg,#3fa46a,#1f5f3a);box-shadow:0 8px 20px -10px rgba(63,164,106,.9)}
+@keyframes ldIn{to{opacity:1}}
+
+.ld-stage{position:relative;width:330px;height:104px;display:grid;place-items:center}
+.ld-rig{position:relative;width:200px;height:64px;transition:transform .95s cubic-bezier(.55,0,.2,1) .62s,opacity .5s ease .9s}
+.ld-box{position:absolute;left:0;top:8px;width:200px;height:46px;border-radius:23px;
+  background:linear-gradient(160deg,#3aa066,#1f5f3a);
+  box-shadow:0 18px 30px -20px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.2);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;
+  transition:width .5s cubic-bezier(.3,.8,.3,1),border-radius .5s cubic-bezier(.3,.8,.3,1)}
+.ld-label{font:700 11px Inter,system-ui,sans-serif;color:#eafff3;letter-spacing:.08em;text-transform:uppercase;
+  transition:opacity .18s ease;white-space:nowrap}
+.ld-line{position:absolute;left:12px;right:12px;bottom:12px;height:1px;background:rgba(232,205,140,.5);
+  opacity:0;transition:opacity .4s ease .25s}
+.ld-cab{position:absolute;left:152px;top:21px;width:46px;height:33px;border-radius:5px 9px 3px 3px;
+  background:linear-gradient(160deg,#f6f9f7,#dbe3df);
+  box-shadow:0 10px 18px -14px rgba(0,0,0,.95);
+  opacity:0;transform:translateX(12px);
+  transition:opacity .28s ease .3s,transform .4s cubic-bezier(.3,.8,.3,1) .3s}
+.ld-window{position:absolute;left:7px;top:5px;width:23px;height:12px;border-radius:2px;background:#2b3a34;opacity:.9}
+.ld-cab::after{content:"";position:absolute;right:4px;bottom:5px;width:5px;height:5px;border-radius:50%;
+  background:#ffe9a8;box-shadow:0 0 8px 2px rgba(255,233,168,.6)}
+.ld-wheels{position:absolute;left:0;top:57px;width:198px;height:16px;opacity:0;transition:opacity .28s ease .36s}
+.ld-wheels i{position:absolute;top:0;width:16px;height:16px;border-radius:50%;
+  background:#171c1a;border:2px solid #3b463f;animation:ldSpin .55s linear infinite paused}
+.ld-wheels i::after{content:"";position:absolute;inset:4px;border-radius:50%;background:#6c7a73}
+.ld-wheels i:nth-child(1){left:18px}
+.ld-wheels i:nth-child(2){left:62px}
+.ld-wheels i:nth-child(3){left:158px}
+@keyframes ldSpin{to{transform:rotate(360deg)}}
+
+/* morph state */
+.ld.go .ld-box{width:150px;border-radius:10px}
+.ld.go .ld-label{opacity:0}
+.ld.go .ld-line{opacity:1}
+.ld.go .ld-cab{opacity:1;transform:none}
+.ld.go .ld-wheels{opacity:1}
+.ld.go .ld-wheels i{animation-play-state:running}
+.ld.go .ld-rig{transform:translateX(290px);opacity:0}
+.ld.go .ld-road{transform:scaleX(1);opacity:1}
+
+.ld-road{position:absolute;left:50%;bottom:9px;width:320px;margin-left:-160px;height:1px;
+  background:linear-gradient(90deg,rgba(142,240,182,0),rgba(142,240,182,.45),rgba(142,240,182,0));
+  opacity:0;transform:scaleX(.4);transition:opacity .4s ease,transform .6s ease}
+.ld-cap{font:600 11px Inter,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#7f9a8c}
+.ld-dots i{animation:ldBlink 1.2s infinite}
+.ld-dots i:nth-child(2){animation-delay:.2s}.ld-dots i:nth-child(3){animation-delay:.4s}
+@keyframes ldBlink{0%,100%{opacity:.25}50%{opacity:1}}
+
+@media(prefers-reduced-motion:reduce){
+  .ld-rig,.ld-box,.ld-cab,.ld-wheels,.ld-road{transition:none}
+  .ld-wheels i,.ld-dots i{animation:none}
+  .ld.go .ld-rig{transform:none;opacity:1}
+}
+
+.jr{width:100vw;margin-left:calc(50% - 50vw);margin-top:-24px;height:720vh;position:relative}
 .jr-sticky{position:sticky;top:58px;height:calc(100vh - 58px);overflow:hidden;
-  background:linear-gradient(180deg,#eaf6fb 0%,#dff0f7 42%,#e8f5ea 100%)}
+  background:radial-gradient(120% 80% at 50% 12%,#12241c 0%,#0c1712 46%,#070d0b 100%)}
 .jr-canvas{position:absolute;inset:0}
 .jr-canvas canvas{display:block;width:100%;height:100%;filter:saturate(1.06) contrast(1.05) brightness(1.01)}
 .jr-vignette{position:absolute;inset:0;pointer-events:none;
   background:
     radial-gradient(115% 85% at 50% 42%,rgba(255,255,255,0) 42%,rgba(255,255,255,.50) 100%),
     linear-gradient(180deg,rgba(28,64,48,.10) 0%,rgba(28,64,48,0) 18%,rgba(28,64,48,0) 82%,rgba(28,64,48,.10) 100%)}
+
+/* ---------- foreground haze: parallax depth without touching the 3D ---------- */
+.jr-fog{position:absolute;left:0;right:0;bottom:0;height:52%;z-index:2;pointer-events:none;overflow:hidden}
+.jr-fog i{position:absolute;display:block;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(255,255,255,.55) 55%,rgba(255,255,255,0));
+  filter:blur(16px);animation:drift 30s ease-in-out infinite alternate}
+.jr-fog i:nth-child(1){left:-8%;bottom:-14%;width:48vw;height:34vh;animation-duration:33s}
+.jr-fog i:nth-child(2){right:-10%;bottom:-20%;width:54vw;height:40vh;animation-duration:26s;animation-direction:alternate-reverse}
+.jr-fog i:nth-child(3){left:30%;bottom:-26%;width:40vw;height:26vh;animation-duration:38s;opacity:.72}
+@keyframes drift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(3vw,-2.4vh,0) scale(1.07)}}
 
 /* ---------- HUD (top right) ---------- */
 .jr-hud{position:absolute;top:22px;right:22px;width:236px;padding:14px 16px 12px;border-radius:16px;
@@ -62,6 +138,19 @@
 .jr-tag b{font-size:.68rem;font-weight:600;color:#2a6a4a;letter-spacing:.005em}
 .jr-tag span{font-size:.6rem;color:#6b7c72}
 
+/* ---------- hero load tag ---------- */
+.jr-hero{position:absolute;top:0;left:0;z-index:3;pointer-events:none;opacity:0;
+  transition:opacity .3s ease;will-change:transform;
+  display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;
+  background:rgba(31,95,58,.94);color:#eafff3;border:1px solid rgba(255,255,255,.35);
+  box-shadow:0 10px 24px -14px rgba(10,40,25,.9);font-size:.62rem;letter-spacing:.06em;
+  text-transform:uppercase;white-space:nowrap}
+.jr-hero i{width:6px;height:6px;border-radius:50%;background:#8ef0b6;box-shadow:0 0 0 3px rgba(142,240,182,.25)}
+.jr-hero b{font-weight:800}
+.jr-hero span{font-weight:500;letter-spacing:.04em;opacity:.85}
+.jr-hero::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-4px;width:8px;height:8px;
+  background:rgba(31,95,58,.94);transform:rotate(45deg);border-right:1px solid rgba(255,255,255,.3);border-bottom:1px solid rgba(255,255,255,.3)}
+
 /* ---------- live checklist ---------- */
 .jr-act{position:absolute;top:206px;right:22px;width:258px;z-index:3;padding:12px 14px;border-radius:15px;
   background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.95);
@@ -105,10 +194,13 @@
   .jr-card p{font-size:.8rem}
   .jr-card .jr-meta{gap:10px;margin-top:9px}
   .jr-hint{display:none}
+  .jr-fog i{opacity:.55}
   .jr-tag{display:none}
+  .jr-hero{font-size:.56rem;padding:4px 8px}
   .jr-act{top:auto;bottom:calc(100% - 100vh + 0px);display:none}
 }
 @media(prefers-reduced-motion:reduce){
+  .jr-fog i{animation:none}
   .jr-hint::after{animation:none}
   .jr-card{transition:none}
 }
