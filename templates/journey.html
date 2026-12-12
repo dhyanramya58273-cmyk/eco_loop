@@ -1,0 +1,73 @@
+{% extends "base.html" %}{% block title %}The loop in motion{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/css/journey.css?v=1">{% endblock %}
+{% block content %}
+<section class="jr" id="jr">
+  <div class="jr-sticky">
+    <div class="jr-canvas" id="jr-canvas"></div>
+    <div class="jr-vignette"></div>
+
+    <div class="jr-tags" aria-hidden="true">
+      <div class="jr-tag" data-x="-27" data-y="7.6" data-z="-10"><b>Waste generator</b><span>lists scrap &amp; by-product</span></div>
+      <div class="jr-tag" data-x="-1" data-y="7.2" data-z="-12"><b>Quality gate</b><span>AI reads · people confirm</span></div>
+      <div class="jr-tag" data-x="19" data-y="8.4" data-z="12"><b>Processing</b><span>sorts, washes, pelletises</span></div>
+      <div class="jr-tag" data-x="40" data-y="8.2" data-z="-9"><b>Manufacturer</b><span>buys recovered material</span></div>
+    </div>
+
+    <div class="jr-act" id="jr-act" aria-hidden="true">
+      <div class="jr-act-h"><i></i><b id="jr-act-title">New batch being listed</b></div>
+      <ul id="jr-act-rows"></ul>
+    </div>
+
+    <div class="jr-hud" aria-hidden="true">
+      <div class="jr-hud-label">LOAD <b>B-0054</b> · MOVING</div>
+      <div class="jr-hud-num"><span id="jr-t">0.0</span><i>t</i></div>
+      <div class="jr-hud-row"><span class="jr-mode" id="jr-mode">WASTE</span><span class="jr-km"><b id="jr-km">000</b> km</span></div>
+      <div class="jr-progress"><i id="jr-bar"></i></div>
+      <div class="jr-hud-foot">CO₂e avoided <b id="jr-co2">0.0</b> t</div>
+    </div>
+
+    <div class="jr-cards">
+      <article class="jr-card on">
+        <span class="jr-badge"><i></i>01 · Waste out</span>
+        <h2>From scrap pile<br><em>to listing.</em></h2>
+        <p>A bottling plant lists 21.8 t of PET bottle scrap with a lab report attached. The category is confirmed by a person, not guessed by the model.</p>
+        <div class="jr-meta"><span><b>21.8 t</b>listed</span><span><b>1.0%</b>contamination</span><span><b>NABL</b>report on file</span></div>
+      </article>
+
+      <article class="jr-card">
+        <span class="jr-badge"><i></i>02 · Quality gate</span>
+        <h2>AI reads it.<br><em>People confirm.</em></h2>
+        <p>Contamination and moisture are checked against ReMA/ISRI-based limits. If mandatory evidence is missing, the batch is blocked before anyone can bid on it.</p>
+        <div class="jr-meta"><span><b>3.0%</b>max contamination</span><span><b>2.0%</b>max moisture</span><span><b>0</b>bids on blocked stock</span></div>
+      </article>
+
+      <article class="jr-card">
+        <span class="jr-badge"><i></i>03 · Recovery</span>
+        <h2>The cheapest mix,<br><em>found.</em></h2>
+        <p>NetworkX finds every buyer and multi-stage recovery route. OR-Tools combines suppliers and trucks into the lowest delivered cost — per tonne of usable output, not per tonne of waste moved.</p>
+        <div class="jr-meta"><span><b>3</b>stages</span><span><b>68%</b>yield</span><span><b>₹64,750</b>per usable tonne</span></div>
+      </article>
+
+      <article class="jr-card">
+        <span class="jr-badge"><i></i>04 · Raw material in</span>
+        <h2>Back on the line,<br><em>not in a landfill.</em></h2>
+        <p>The load arrives with a QR material passport: origin, quantity, evidence and history. The receiving team scans it and accepts or rejects on the spot.</p>
+        <div class="jr-meta"><span><b>QR</b>passport</span><span><b>1</b>human approval per party</span><span><b>−27 t</b>CO₂e</span></div>
+      </article>
+    </div>
+
+    <div class="jr-hint">Scroll to follow the load</div>
+  </div>
+</section>
+
+<section class="jr-outro">
+  <h2>That is the whole loop: waste out, evidence in, material back.</h2>
+  <p>Every number on this page comes from the same deterministic engine the app runs — NetworkX for pathways, OR-Tools for the mix, a human for every approval.</p>
+  <div class="row">
+    <a class="btn btn-lg" href="/login">Choose your workspace <span class="arr">→</span></a>
+    <a class="btn secondary" href="/overview">View live overview</a>
+    <a class="btn secondary" href="/manufacturer">Try it on a real demand</a>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/journey3d.js?v=1"></script>{% endblock %}

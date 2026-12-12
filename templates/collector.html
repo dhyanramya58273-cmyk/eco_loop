@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block title %}Pickups & processing{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">{% endblock %}
+{% block content %}
+<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Pickups & processing</h1><div class="auto small muted">Acting as</div><select id="org" style="max-width:360px"></select><a class="btn secondary auto" href="/generator">+ Register collected material</a></div>
+<div class="grid g-side">
+  <section class="card"><h2>Pickup opportunities</h2><p class="small muted">Reserved loads waiting for collection, and loads on the road. Dispatch a load when it leaves; the receiving factory accepts it by scanning the QR passport.</p><div class="table-wrap"><table id="pickups"></table></div></section>
+  <section class="card"><h2>Map</h2><div id="map" class="map"></div></section>
+</div>
+<div class="card" style="margin-top:18px"><h2>Processing network & capabilities</h2><div class="table-wrap"><table id="fac"></table></div></div>
+{% endblock %}
+{% block scripts %}<script src="/static/vendor/leaflet/leaflet.js"></script><script>
+let map;
+(async () => { await orgPicker($("#org"), "collector"); load(); })();
+async function load() {
+  const d = await api("/api/map");
+  const pp = await api("/api/passports");
+  const open = pp.filter((p) => ["reserved", "in_transit"].includes(p.status));
+  $("#pickups").innerHTML = `<tr><th>Passport</th><th>Material</th><th>Load</th><th>Status</th><th></th></tr>` + (open.map((p) => `<tr><td><a href="/passport/${p.passport_id}">${esc(p.passport_id)}</a></td><td>${esc(p.material)}</td><td>${tons(p.input_t)}</td><td>${chip(p.status)}</td>
+    <td>${p.status === "reserved" ? `<button class="btn sm" onclick="act('${p.passport_id}','dispatch',this)">🚚 Dispatch</button>` : `<a class="btn secondary sm" href="/passport/${p.passport_id}">Open passport</a>`}</td></tr>`).join("") || `<tr><td colspan=5 class="empty">No pickups yet. They appear when a plan is approved by all parties.</td></tr>`);
+  const caps = {};
+  d.facilities.forEach((f) => (caps[f.facility_type] = caps[f.facility_type] || []).push(f));
+  $("#fac").innerHTML = `<tr><th>Facility</th><th>Type</th><th>Processes</th><th>Capacity</th><th>City</th></tr>` + d.facilities.map((f) => `<tr><td>${esc(f.name)}</td><td><span class="chip">${esc(f.facility_type)}</span></td><td>${esc(f.processes.replace(/\|/g, ", "))}</td><td>${f.capacity_t_per_day} t/day</td><td>${esc(f.city)}</td></tr>`).join("");
+  if (!map) map = baseMap("map");
+  d.facilities.forEach((f) => L.marker([f.lat, f.lon], {icon: ICON("#6aa889", "⚙")}).bindPopup(`<b>${esc(f.name)}</b><br>${esc(f.processes)}`).addTo(map));
+  d.pickups.forEach((p) => L.marker([p.lat, p.lon], {icon: ICON(p.status === "in_transit" ? "#1f5f9e" : "#b7791f", "📦")}).bindPopup(`<b>${esc(p.material)}</b> ${tons(p.input_t)}<br>${esc(p.name)}<br><a href="/passport/${p.passport_id}">passport</a>`).addTo(map));
+  d.routes.filter((r) => ["reserved", "in_transit"].includes(r.status)).forEach((r) => drawRoute(map, r.stops));
+  const pts = [...d.facilities, ...d.pickups].map((x) => [x.lat, x.lon]);
+  if (pts.length) map.fitBounds(pts, {padding: [20, 20]});
+}
+async function act(id, action, btn) { busy(btn, true); try { await api(`/api/passports/${id}/${action}`, {method: "POST", body: {}}); toast("Load dispatched.", "info", `/passport/${id}`); load(); } catch (e) { toast(e.message, "error"); busy(btn, false); } }
+</script>{% endblock %}

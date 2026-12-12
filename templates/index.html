@@ -1,0 +1,594 @@
+{% extends "base.html" %}
+{% block title %}Circular Industrial Logistics{% endblock %}
+{% block body_class %}story-daylight{% endblock %}
+{% block head %}
+<style>
+  body.story-daylight { background: #f6f8f7; color: #1a201d; overflow-x: hidden; }
+  body.story-daylight main { max-width: 100%; padding: 0; margin: 0; }
+  body.story-daylight footer { background: #fff; border-top: 1px solid #dde3df; }
+
+  /* 1. 60fps Frame-Scrubbed Hero Stage (Haulix UI) */
+  .scroll-stage-wrap { position: relative; height: 500vh; background: #141b18; }
+  .scroll-sticky { position: sticky; top: 58px; height: calc(100vh - 58px); width: 100%; overflow: hidden; }
+  #heroCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+  .hud-card { padding: 22px 26px; max-width: 390px; }
+
+  .hud-card { position: absolute; left: 28px; bottom: 28px; max-width: 410px; width: calc(100% - 56px);
+    background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(31, 95, 58, 0.18); border-radius: 16px; padding: 22px 24px;
+    box-shadow: 0 18px 45px rgba(15, 28, 21, 0.15); z-index: 5; box-sizing: border-box; }
+  .hud-chip { display: inline-flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 700; letter-spacing: .08em;
+    text-transform: uppercase; color: #1f5f3a; background: #e7f2ec; padding: 4px 10px; border-radius: 6px; margin-bottom: 10px; }
+  .hud-card h1 { font-size: clamp(1.5rem, 2.5vw, 2.1rem); line-height: 1.08; margin: 0 0 10px; color: #141b18; letter-spacing: -0.02em; }
+  .hud-card h1 em { font-style: normal; color: #1f5f3a; }
+  .hud-card p { margin: 0 0 12px; color: #4f5c55; font-size: .9rem; line-height: 1.5; }
+  .hud-checks { display: grid; gap: 5px; margin: 0 0 14px; padding: 10px 12px; background: #f2f8f4; border-radius: 10px; border: 1px solid #d5e8dc; }
+  .hud-check { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: #2b3831; font-weight: 600; }
+  .hud-check .tick { width: 18px; height: 18px; border-radius: 50%; background: #1f5f3a; color: #fff; display: grid; place-items: center;
+    font-size: .7rem; font-weight: 800; flex-shrink: 0; animation: tickPop .35s ease; }
+  @keyframes tickPop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .hud-telemetry { position: absolute; right: 28px; top: 22px; background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(14px); border: 1px solid rgba(31, 95, 58, 0.14); border-radius: 14px; padding: 14px 18px; min-width: 215px;
+    box-shadow: 0 12px 30px rgba(15, 28, 21, 0.1); z-index: 5; }
+  .hud-telemetry .lbl { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #67756e; }
+  .hud-telemetry .km { font-size: 2rem; font-weight: 800; color: #141b18; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 4px 0; }
+  .hud-telemetry .km span { font-size: .85rem; font-weight: 700; color: #5a6560; margin-left: 2px; }
+  .hud-telemetry .stage { font-size: .74rem; font-weight: 700; color: #1f5f3a; display: flex; align-items: center; gap: 6px; }
+  .hud-telemetry .stage i { width: 7px; height: 7px; border-radius: 50%; background: #2d7a4f; display: inline-block; }
+
+  .story-dots { position: absolute; right: 28px; top: 50%; transform: translateY(-50%); z-index: 6; display: flex; flex-direction: column; gap: 10px; }
+  .story-dots button { width: 10px; height: 10px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; background: rgba(255,255,255,0.7); box-shadow: 0 1px 4px rgba(0,0,0,0.3); transition: .25s; }
+  .story-dots button.active { background: #1f5f3a; transform: scale(1.45); box-shadow: 0 0 0 4px rgba(255,255,255,0.85); }
+
+  .hud-scroll-pill { position: absolute; right: 28px; bottom: 28px; background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #dde3df; border-radius: 20px; padding: 8px 14px; font-size: .72rem; font-weight: 700;
+    letter-spacing: .07em; text-transform: uppercase; color: #3a4740; z-index: 5; transition: opacity .3s ease; }
+
+  .legend-pill { display: flex; gap: 10px; flex-wrap: wrap; font-size: .72rem; color: #4f5c55; margin-bottom: 10px; }
+  .legend-pill span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend-pill i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+
+  /* 2. Editorial Bands */
+  .band { max-width: 1140px; margin: 0 auto; padding: 68px 24px; }
+  .band-eyebrow { font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #1f5f3a; margin-bottom: 8px; }
+  .band h2 { font-size: clamp(1.7rem, 3vw, 2.35rem); letter-spacing: -0.02em; margin: 0 0 10px; color: #141b18; }
+  .band .sub { color: #5a6560; max-width: 640px; font-size: 1rem; margin: 0 0 24px; }
+  .board-card { background: #fff; border: 1px solid #dde3df; border-radius: 18px; padding: 22px; box-shadow: 0 12px 34px rgba(15, 28, 21, 0.05); }
+
+  /* Split-Flap Live Board */
+  .flap-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+  .flap-row { display: grid; grid-template-columns: 110px 1.4fr 1.2fr 95px 110px; gap: 10px; align-items: center; padding: 10px 8px; border-top: 1px solid #eef2ef; }
+  .flap-row.hdr { border-top: 0; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: #6a7670; font-weight: 700; }
+  .flap-word { display: inline-flex; gap: 2px; flex-wrap: wrap; }
+  .flap { display: inline-block; min-width: 15px; padding: 3px 4px; text-align: center; background: #141b18; color: #eef3f0;
+    border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; font-weight: 700;
+    box-shadow: inset 0 -1px 0 rgba(255,255,255,0.12); animation: flipIn .35s ease; }
+  @keyframes flipIn { from { transform: rotateX(70deg); opacity: .4; } to { transform: rotateX(0); opacity: 1; } }
+
+  /* Today vs With EcoLoopChain */
+  .cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .cmp-card { border-radius: 16px; padding: 24px; border: 1px solid #dde3df; background: #fff; transition: transform .25s ease, box-shadow .25s ease; }
+  .cmp-card:hover { transform: translateY(-4px); box-shadow: 0 14px 32px rgba(15, 28, 21, 0.09); }
+  .cmp-card.eco { background: linear-gradient(155deg, #14221b 0%, #1f5f3a 100%); color: #fff; border-color: transparent; }
+  .cmp-card ul { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; font-size: .92rem; }
+  .cmp-card.today li::before { content: "✕ "; color: #b42318; font-weight: 700; }
+  .cmp-card.eco li::before { content: "✓ "; color: #7ee0a8; font-weight: 700; }
+
+  /* Load Race */
+  .race-lane { display: grid; grid-template-columns: 155px 1fr 225px; gap: 14px; align-items: center; padding: 14px 16px;
+    border: 1px solid #e4eae6; border-radius: 12px; margin-bottom: 10px; background: #fbfdfc; transition: transform .2s ease; }
+  .race-lane:hover { transform: translateY(-2px); }
+  .race-lane.winner { border-color: #2d7a4f; background: #eff8f2; }
+  .race-track { height: 28px; background: #e8efea; border-radius: 14px; position: relative; overflow: hidden; display: flex; align-items: center; }
+  .race-bar { height: 100%; background: linear-gradient(90deg, #2d7a4f, #4cb979); border-radius: 14px; transition: width .65s cubic-bezier(.22,1,.36,1); }
+  .race-lane:not(.winner) .race-bar { background: linear-gradient(90deg, #8b9891, #aeb8b2); }
+  .race-racer { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 1.15rem; transition: left .65s cubic-bezier(.22,1,.36,1); }
+  .race-metrics { display: flex; justify-content: space-between; font-size: .82rem; color: #3a4740; }
+
+  /* 13 Workflow Steps: Hidden Scrollbar + Auto-Sideways on Scroll + Hover Lift + Scroll Checkmarks */
+  .steps-scroll-box { overflow-x: auto; scroll-behavior: smooth; padding: 18px 4px 20px; cursor: grab; scrollbar-width: none; -ms-overflow-style: none; }
+  .steps-scroll-box::-webkit-scrollbar { display: none; }
+  .steps-scroll-box:active { cursor: grabbing; }
+  .steps-track { display: flex; gap: 16px; width: max-content; }
+  .wf-step-card { width: 250px; background: #fff; border: 1.5px solid #dde3df; border-radius: 15px; padding: 20px;
+    box-shadow: 0 6px 18px rgba(15, 28, 21, 0.04); flex-shrink: 0; position: relative; overflow: hidden;
+    transition: transform .25s cubic-bezier(.22,1,.36,1), border-color .25s ease, box-shadow .25s ease, background .25s ease; }
+  .wf-step-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: #2d7a4f; transform: scaleX(0); transform-origin: left; transition: transform .25s ease; }
+  .wf-step-card:hover { transform: translateY(-9px) scale(1.02); border-color: #1f5f3a; background: #f8fcf9;
+    box-shadow: 0 18px 36px rgba(31, 95, 58, 0.14); }
+  .wf-step-card:hover::before, .wf-step-card.checked::before { transform: scaleX(1); }
+  .wf-step-card.checked { border-color: #9ecfb2; background: #fbfefc; }
+  .wf-step-card .tick-badge { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+    background: #e7f2ec; color: #1f5f3a; font-size: .72rem; font-weight: 800; transition: .25s; }
+  .wf-step-card.checked .tick-badge { background: #1f5f3a; color: #fff; }
+  .wf-step-card .num { font-size: .72rem; font-weight: 800; letter-spacing: .08em; color: #1f5f3a; text-transform: uppercase; margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .wf-step-card h3 { margin: 0 0 6px; font-size: 1.02rem; color: #141b18; }
+  .wf-step-card p { margin: 0; font-size: .84rem; color: #5a6560; line-height: 1.48; }
+
+  /* FAQ */
+  .faq-item { background: #fff; border: 1px solid #dde3df; border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
+  .faq-q { width: 100%; background: none; border: 0; padding: 16px 20px; text-align: left; font: inherit; font-weight: 700;
+    color: #141b18; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+  .faq-a { padding: 0 20px 16px; color: #5a6560; font-size: .92rem; display: none; line-height: 1.55; }
+  .faq-item.open .faq-a { display: block; }
+
+  /* Interactive Repeatable Bale Finale */
+  .finale-wrap { position: relative; overflow: hidden; text-align: center; padding: 76px 24px 64px;
+    background: linear-gradient(180deg, #f6f8f7 0%, #e4f0e9 100%); border-top: 1px solid #dde3df; }
+  .finale-stage { position: relative; max-width: 820px; height: 190px; margin: 28px auto 0; border-bottom: 4px solid #3a4740; overflow: hidden; }
+  .finale-wordmark { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(3.5rem, 11vw, 7.5rem);
+    font-weight: 900; letter-spacing: .12em; color: rgba(31, 95, 58, 0.11); opacity: 0; transition: opacity .9s ease; pointer-events: none; user-select: none; }
+  .finale-wordmark.show { opacity: 1; }
+  .bale-pile { position: absolute; left: 32px; bottom: 12px; display: flex; gap: 10px; }
+  .bale { width: 44px; height: 32px; border-radius: 6px; background: #2d7a4f; border: 2px solid #1f5f3a; color: #fff; font-size: .72rem; font-weight: 700;
+    display: grid; place-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+    transition: transform .65s cubic-bezier(.22,1,.36,1), opacity .45s; }
+  .bale.loaded { transform: translate(290px, -36px) scale(0.65) rotate(12deg); opacity: 0; }
+  .finale-truck { position: absolute; left: 280px; bottom: 8px; display: flex; align-items: flex-end; transition: transform 1.4s cubic-bezier(.4,0,.2,1); }
+  .finale-truck.drive { transform: translateX(680px); }
+  .ft-trailer { width: 165px; height: 74px; background: #fff; border: 2px solid #1f5f3a; border-radius: 7px 7px 2px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: .85rem; color: #1f5f3a; box-shadow: 0 6px 16px rgba(0,0,0,0.08); }
+  .ft-cab { width: 50px; height: 56px; background: #1f5f3a; border-radius: 6px 14px 2px 2px; margin-left: 4px; position: relative; }
+  .ft-cab::after { content: ""; position: absolute; right: 6px; top: 9px; width: 20px; height: 18px; background: #cfe6d8; border-radius: 3px; }
+  .ft-wheels { position: absolute; bottom: -9px; left: 16px; right: 10px; display: flex; justify-content: space-between; }
+  .ft-wheels span { width: 20px; height: 20px; border-radius: 50%; background: #1d2023; border: 3px solid #9aa3ab; }
+
+  @media (max-width: 820px) {
+    .hud-card { left: 14px; right: 14px; bottom: 14px; width: auto; max-width: none; padding: 16px; }
+    .hud-telemetry { right: 14px; top: 12px; min-width: 165px; padding: 10px 12px; }
+    .hud-scroll-pill, .story-dots { display: none; }
+    .cmp-grid { grid-template-columns: 1fr; }
+    .flap-row { grid-template-columns: 1fr 1fr; }
+    .race-lane { grid-template-columns: 1fr; gap: 8px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- 1. 60fps Frame-Scrubbed Hero -->
+<section class="scroll-stage-wrap" id="scrollStage">
+  <div class="scroll-sticky">
+    <canvas id="heroCanvas"></canvas>
+
+    <div class="hud-telemetry">
+      <div class="lbl">ECOLOOP RING · KM TRAVELLED</div>
+      <div class="km"><span id="hudKm" style="font-size:2rem;color:#141b18;margin:0">000</span><span>KM</span></div>
+      <div class="stage"><i></i><span id="hudStage">01 · OVERVIEW</span></div>
+    </div>
+
+    <div class="story-dots" id="storyDots" aria-label="Story stops"></div>
+
+    <div class="hud-card" id="hudCard">
+      <div class="hud-chip" id="hudChip">01 / 04 · INTAKE &amp; SCAN</div>
+      <h1 id="hudTitle">Watch waste become <em>raw material.</em></h1>
+      <p id="hudDesc">Intake staff bring the scrap bale to the AI quality gate to capture photos and inspection details.</p>
+      <div class="row" style="gap:8px;margin-top:6px">
+        <a class="btn auto" href="/login">Sign in to workspace →</a>
+        <a class="btn secondary auto" href="#live-board">Live board ↓</a>
+      </div>
+    </div>
+
+    <div class="hud-scroll-pill" id="scrollPill">SCROLL TO FOLLOW THE MATERIAL ↓</div>
+  </div>
+</section>
+
+<!-- 2. Split-Flap Live Deliveries Board -->
+<section class="band" id="live-board">
+  <div class="band-eyebrow">LIVE BOARD</div>
+  <h2>Every delivery, live.</h2>
+  <p class="sub">Split-flap dispatch board streaming verified transactions from the database, with material filters and live totals.</p>
+  <div class="board-card">
+    <div class="row" style="margin-bottom:12px">
+      <div class="flap-filters" id="flapFilters">
+        <button class="btn sm auto" data-cat="">All</button>
+        <button class="btn secondary sm auto" data-cat="Plastic">Plastic</button>
+        <button class="btn secondary sm auto" data-cat="Metal">Metal</button>
+        <button class="btn secondary sm auto" data-cat="Textile">Textile</button>
+        <button class="btn secondary sm auto" data-cat="Paper and cardboard">Paper</button>
+        <button class="btn secondary sm auto" data-cat="Wood">Wood</button>
+      </div>
+      <span class="spacer"></span>
+      <span class="small muted" id="boardCount">Loading…</span>
+    </div>
+    <div class="flap-row hdr"><div>ID</div><div>Material</div><div>Buyer</div><div>Quantity</div><div>CO₂e avoided</div></div>
+    <div id="flapRows"><div class="empty">Loading live deliveries…</div></div>
+  </div>
+  <div class="grid g3" style="margin-top:18px">
+    <div class="kpi"><div class="v" id="k-inv">0 t</div><div class="l">Available inventory</div></div>
+    <div class="kpi"><div class="v" id="k-co2">0 t</div><div class="l">t CO₂e avoided</div></div>
+    <div class="kpi"><div class="v" id="k-sav">₹0</div><div class="l">Saved vs virgin material</div></div>
+  </div>
+</section>
+
+<!-- 3. Today vs With EcoLoopChain -->
+<section class="band" style="padding-top:10px">
+  <div class="band-eyebrow">THE PROBLEM &amp; WHAT WE BUILD</div>
+  <h2>Today vs. With EcoLoopChain</h2>
+  <div class="cmp-grid" style="margin-top:20px">
+    <div class="cmp-card today">
+      <span class="chip bad">Today (Linear Waste)</span>
+      <h3 style="margin-top:10px">Fragmented brokers &amp; landfill loss</h3>
+      <ul>
+        <li>Phone brokers mark up prices 20–35% with zero traceability.</li>
+        <li>Unverified moisture &amp; contamination cause factory rejections on arrival.</li>
+        <li>Two buyers reserve the same scrap batch — 409 surprises at pickup.</li>
+        <li>Single-stage guesswork ignores multi-stage recovery pathways.</li>
+      </ul>
+    </div>
+    <div class="cmp-card eco">
+      <span class="chip ok" style="background:rgba(255,255,255,0.16);color:#9fe0b8">With EcoLoopChain</span>
+      <h3 style="margin-top:10px;color:#fff">Deterministic, verified circularity</h3>
+      <ul>
+        <li>ONNX photo check + Groq lab report extraction with human sign-off.</li>
+        <li>NetworkX + OR-Tools SCIP MILP optimises cost, capacity &amp; deadlines.</li>
+        <li>Atomic DB reservation + printable QR passport for every load.</li>
+        <li>Supplier cancels? Replacement plan generated automatically in ms.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 4. "Which way wins this load?" Race -->
+<section class="band" style="padding-top:10px">
+  <div class="band-eyebrow">LOAD COMPARISON</div>
+  <h2>Which way wins this load?</h2>
+  <p class="sub">Slide the load size and compare Virgin material, a Phone broker, a Single recycler, and EcoLoop. <span class="tiny">(Illustrative figures for comparison.)</span></p>
+  <div class="board-card">
+    <div class="row" style="margin-bottom:18px">
+      <div class="slider" style="max-width:340px">
+        <label>Load size <output id="loadOut">20 t</output></label>
+        <input type="range" id="loadSlider" min="5" max="100" step="5" value="20">
+      </div>
+      <div class="auto row" style="gap:6px">
+        <button class="btn sm auto" onclick="setRaceMode('cheapest')" id="rCheap">Cheapest</button>
+        <button class="btn secondary sm auto" onclick="setRaceMode('fastest')" id="rFast">Fastest</button>
+        <button class="btn secondary sm auto" onclick="setRaceMode('greenest')" id="rGreen">Greenest</button>
+      </div>
+    </div>
+    <div id="raceLanes"></div>
+  </div>
+</section>
+
+<!-- 5. 13 Workflow Steps (Scrollable + Hover Lift) + 4 Workspaces -->
+<section class="band" style="padding-top:10px" id="stepsBand">
+  <div class="row" style="align-items:flex-end;margin-bottom:10px">
+    <div>
+      <div class="band-eyebrow">HOW IT WORKS · 13 STEPS</div>
+      <h2 style="margin-bottom:4px">From waste pile to verified delivery</h2>
+      <p class="sub" style="margin-bottom:0">Scroll horizontally, drag, or hover any step card to inspect the pipeline.</p>
+    </div>
+    <span class="spacer"></span>
+    <div class="auto row" style="gap:6px">
+      <button type="button" class="btn secondary sm auto" id="stepPrev">← Prev</button>
+      <button type="button" class="btn secondary sm auto" id="stepNext">Next →</button>
+    </div>
+  </div>
+  <div class="steps-scroll-box" id="stepsBox">
+    <div class="steps-track" id="stepsTrack"></div>
+  </div>
+
+  <div style="margin-top:38px">
+    <div class="band-eyebrow">PICK YOUR WORKSPACE</div>
+    <h2>Four roles, one shared ledger</h2>
+    <div class="grid g4" style="margin-top:14px">
+      <div class="card role-card" data-role="generator"><div class="icon">🏭</div><h3>Waste generator</h3><p class="muted small">Upload photos &amp; lab reports, publish batches, approve sales.</p></div>
+      <div class="card role-card" data-role="manufacturer"><div class="icon">⚙️</div><h3>Manufacturer</h3><p class="muted small">Describe needs in plain English and approve optimised plans.</p></div>
+      <div class="card role-card" data-role="collector"><div class="icon">🚚</div><h3>Collector / processor</h3><p class="muted small">See pickups on the map, dispatch loads, scan QR passports.</p></div>
+      <div class="card role-card" data-role="admin"><div class="icon">🛡</div><h3>Admin</h3><p class="muted small">Monitor transactions, verification, and every AI decision.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Judge FAQ -->
+<section class="band" style="padding-top:10px">
+  <div class="band-eyebrow">JUDGE FAQ</div>
+  <h2>Questions, answered.</h2>
+  <div style="margin-top:16px">
+    <div class="faq-item open"><button class="faq-q">Where is the AI vs. deterministic math? <span>−</span></button>
+      <div class="faq-a">AI (ONNX vision + Groq) handles messy intake—top-3 photo guesses and lab report / demand parsing. All prices, yields, facility capacities, deadlines, and supplier allocations are solved deterministically by NetworkX + OR-Tools SCIP MILP.</div></div>
+    <div class="faq-item"><button class="faq-q">How do you prevent double-booking the same batch? <span>+</span></button>
+      <div class="faq-a">Buyer + seller approvals trigger a single atomic SQL transaction (`available_t >= qty`). Any competing plan gets a 409 conflict and automation immediately generates a replacement plan.</div></div>
+    <div class="faq-item"><button class="faq-q">What happens if a truck cancels or fails quality on site? <span>+</span></button>
+      <div class="faq-a">Cancelling a batch or rejecting a QR passport on site releases unaffected tonnes, marks the plan disrupted, and re-runs OR-Tools excluding the failed batch in milliseconds.</div></div>
+    <div class="faq-item"><button class="faq-q">Are the datasets and cost assumptions transparent? <span>+</span></button>
+      <div class="faq-a">Yes—the Impact page includes 20 documented real-world industrial symbiosis benchmarks with sources, and every plan card shows exact virgin-price savings and cost breakdowns.</div></div>
+  </div>
+</section>
+
+<!-- 7. Interactive Repeatable "Load a bale" Finale -->
+<section class="finale-wrap">
+  <div class="band-eyebrow">READY TO DISPATCH</div>
+  <h2>Load a bale. Launch the loop.</h2>
+  <p class="sub" style="margin:0 auto 18px">Press <b>Load a bale</b> 3 times to fill the EcoLoop truck and watch it dispatch—hit <b>Retry</b> anytime to replay.</p>
+  <div class="row" style="justify-content:center;gap:10px">
+    <button type="button" class="btn auto" id="loadBaleBtn">📦 Load a bale (<span id="baleCount">0</span>/3)</button>
+    <button type="button" class="btn secondary auto" id="retryBaleBtn">↻ Retry</button>
+    <a class="btn secondary auto" href="/login">Sign in to workspace →</a>
+  </div>
+  <div class="finale-stage">
+    <div class="finale-wordmark" id="wordmark">ECOLOOP</div>
+    <div class="bale-pile">
+      <div class="bale" id="bale1">PET</div>
+      <div class="bale" id="bale2">OCC</div>
+      <div class="bale" id="bale3">ALU</div>
+    </div>
+    <div class="finale-truck" id="finaleTruck">
+      <div class="ft-trailer" id="ftLabel">♻ ECOLOOP<span class="tiny muted" id="ftLoad">0 / 3 bales</span></div>
+      <div class="ft-cab"></div>
+      <div class="ft-wheels"><span></span><span></span><span></span></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// =========================================================================
+// 1. SCROLL-SCRUBBED MP4 HERO (maps scroll progress directly to video time)
+// =========================================================================
+const STAGES = [
+  { chip: "01 / 04 · INTAKE & SCAN", title: "Watch waste become <em>raw material.</em>", stage: "01 · INTAKE BAY",
+    desc: "Intake staff bring the scrap bale to the AI quality gate to capture photos and inspection details.",
+    checks: ["Waste bale staged at intake bay", "Ready for AI quality scan"] },
+  { chip: "02 / 04 · AI CHECK & APPROVAL", title: "AI checks. <em>Humans approve.</em>", stage: "02 · QUALITY VERIFIED",
+    desc: "The AI scanner suggests a material category, then a reviewer confirms quality before dispatch.",
+    checks: ["AI quality check completed", "Approved for dispatch by reviewer"] },
+  { chip: "03 / 04 · OR-TOOLS ROUTING", title: "Optimal routes — <em>every kilometre.</em>", stage: "03 · CORRIDOR TRANSIT",
+    desc: "OR-Tools MILP selects the lowest-cost facility route while live tracking follows the batch in transit.",
+    checks: ["Facility capacity & deadline verified", "Batch in transit along corridor"] },
+  { chip: "04 / 04 · DELIVERED & VERIFIED", title: "Every batch, <em>one screen.</em>", stage: "04 · RECEIVING DOCK",
+    desc: "The truck arrives at the receiving dock where staff confirm delivery and issue the material passport.",
+    checks: ["Arriving at receiving dock gate", "Material passport & CO₂e impact logged"] }
+];
+
+$("#storyDots").innerHTML = STAGES.map((s, i) => `<button class="${i === 0 ? "active" : ""}" data-i="${i}" title="${s.stage}"></button>`).join("");
+
+(function initFrameScrubber() {
+  const canvas = document.getElementById("heroCanvas");
+  const ctx = canvas.getContext("2d");
+  const stageEl = $("#scrollStage");
+  const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const FRAME_COUNT = 180;
+  const frames = new Array(FRAME_COUNT);
+  let lastDrawn = -1;
+
+  let w = 0, h = 0, dpr = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = canvas.clientWidth; h = canvas.clientHeight;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    lastDrawn = -1;
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function drawFrame(idx) {
+    // Find nearest loaded frame if still preloading
+    let im = frames[idx];
+    if (!im || !im.complete || !im.naturalWidth) {
+      for (let d = 1; d < FRAME_COUNT; d++) {
+        if (idx - d >= 0 && frames[idx - d]?.complete && frames[idx - d]?.naturalWidth) { im = frames[idx - d]; break; }
+        if (idx + d < FRAME_COUNT && frames[idx + d]?.complete && frames[idx + d]?.naturalWidth) { im = frames[idx + d]; break; }
+      }
+    }
+    if (!im || !im.complete || !im.naturalWidth) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const iw = im.naturalWidth, ih = im.naturalHeight;
+    const sc = Math.max(w / iw, h / ih);
+    const dw = iw * sc, dh = ih * sc;
+    ctx.drawImage(im, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh);
+  }
+
+  for (let i = 0; i < FRAME_COUNT; i++) {
+    const im = new Image();
+    im.src = `/static/video/frames/f_${String(i).padStart(3, "0")}.webp`;
+    if (i === 0) im.onload = () => drawFrame(0);
+    frames[i] = im;
+  }
+
+  let targetT = 0, smoothT = 0, lastCh = -1;
+  function onScroll() {
+    const rect = stageEl.getBoundingClientRect();
+    const total = Math.max(1, stageEl.offsetHeight - window.innerHeight);
+    targetT = Math.min(1, Math.max(0, -rect.top / total));
+    $("#scrollPill").style.opacity = targetT > 0.04 ? "0" : "1";
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  $$("#storyDots button").forEach((b) => b.onclick = () => {
+    const i = +b.dataset.i;
+    const stops = [0.05, 0.38, 0.68, 0.96];
+    const total = Math.max(1, stageEl.offsetHeight - window.innerHeight);
+    window.scrollTo({ top: stageEl.offsetTop + stops[i] * total, behavior: "smooth" });
+  });
+
+  function updateHUD(t) {
+    $("#hudKm").textContent = String(Math.round(t * 248)).padStart(3, "0");
+    const ch = t < 0.28 ? 0 : t < 0.54 ? 1 : t < 0.88 ? 2 : 3;
+    if (ch !== lastCh) {
+      lastCh = ch;
+      const c = STAGES[ch];
+      $("#hudChip").textContent = c.chip;
+      $("#hudTitle").innerHTML = c.title;
+      $("#hudDesc").textContent = c.desc;
+      $("#hudStage").textContent = c.stage;
+      $$("#storyDots button").forEach((b, idx) => b.classList.toggle("active", idx === ch));
+    }
+  }
+
+  function tick() {
+    requestAnimationFrame(tick);
+    const diff = targetT - smoothT;
+    if (Math.abs(diff) > 0.00025) smoothT += diff * 0.14;
+    else smoothT = targetT;
+
+    const idx = reducedMotion ? 0 : Math.min(FRAME_COUNT - 1, Math.max(0, Math.round(smoothT * (FRAME_COUNT - 1))));
+    if (idx !== lastDrawn) {
+      lastDrawn = idx;
+      drawFrame(idx);
+    }
+    updateHUD(smoothT);
+  }
+  updateHUD(0);
+  requestAnimationFrame(tick);
+})();
+
+// =========================================================================
+// 2. SPLIT-FLAP LIVE DELIVERIES BOARD + COUNT-UP TOTALS
+// =========================================================================
+let ALL_ROWS = [];
+function flapWord(str, maxLen = 14) {
+  return String(str || "").toUpperCase().slice(0, maxLen).split("").map((ch) => `<span class="flap">${esc(ch === " " ? "\u00A0" : ch)}</span>`).join("");
+}
+function renderFlap(cat = "") {
+  const rows = ALL_ROWS.filter((r) => !cat || r.category === cat).slice(0, 6);
+  $("#boardCount").textContent = `${rows.length} shown · ${ALL_ROWS.length} total`;
+  $("#flapRows").innerHTML = rows.map((r) => `<div class="flap-row">
+    <div class="flap-word">${flapWord(r.id, 7)}</div>
+    <div><b>${esc(r.material)}</b></div>
+    <div class="muted small">${esc(r.buyer)}</div>
+    <div><b>${tons(r.qty)}</b></div>
+    <div><span class="chip ok">${r.co2} t CO₂e</span></div>
+  </div>`).join("") || '<div class="empty">No deliveries in this category yet.</div>';
+}
+$$("#flapFilters button").forEach((b) => b.onclick = () => {
+  $$("#flapFilters button").forEach((x) => x.className = x === b ? "btn sm auto" : "btn secondary sm auto");
+  renderFlap(b.dataset.cat);
+});
+function countUp(el, target, fmt) {
+  const t0 = performance.now();
+  function step(now) {
+    const p = Math.min(1, (now - t0) / 900);
+    el.textContent = fmt(target * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+Promise.all([api("/api/stats"), api("/api/transactions"), api("/api/batches")]).then(([s, txs, bs]) => {
+  const matCat = {}; bs.forEach((b) => { matCat[b.material] = b.category; });
+  ALL_ROWS = txs.map((t) => ({ id: t.transaction_id, material: t.material, category: matCat[t.material] || "",
+    buyer: t.manufacturer_name || t.manufacturer_id, qty: t.quantity_t, co2: t.co2_avoided_t }));
+  renderFlap("");
+  countUp($("#k-inv"), s.inventory.t || 0, (v) => tons(v));
+  countUp($("#k-co2"), s.transactions.co2 || 0, (v) => v.toFixed(1) + " t");
+  countUp($("#k-sav"), s.transactions.saved_inr || 0, (v) => inr(v));
+}).catch(() => {});
+
+// =========================================================================
+// 3. "WHICH WAY WINS THIS LOAD?" RACE
+// =========================================================================
+let raceMode = "cheapest";
+function setRaceMode(m) { raceMode = m; renderRace(); }
+function renderRace() {
+  const qty = +$("#loadSlider").value;
+  $("#loadOut").textContent = `${qty} t`;
+  const lanes = [
+    { name: "Virgin material", icon: "🛢", cost: qty * 130000, days: 4.5, co2: 0 },
+    { name: "Phone broker", icon: "📞", cost: qty * 78000, days: 6.0, co2: +(qty * 1.1).toFixed(1) },
+    { name: "Single recycler", icon: "🏭", cost: qty * 64000, days: 3.5, co2: +(qty * 1.4).toFixed(1) },
+    { name: "EcoLoopChain", icon: "♻️", cost: qty * 52500, days: 1.8, co2: +(qty * 1.8).toFixed(1) }
+  ];
+  $("#rCheap").className = raceMode === "cheapest" ? "btn sm auto" : "btn secondary sm auto";
+  $("#rFast").className = raceMode === "fastest" ? "btn sm auto" : "btn secondary sm auto";
+  $("#rGreen").className = raceMode === "greenest" ? "btn sm auto" : "btn secondary sm auto";
+  const maxCost = Math.max(...lanes.map((l) => l.cost));
+  $("#raceLanes").innerHTML = lanes.map((l, i) => {
+    const score = raceMode === "cheapest" ? (1 - l.cost / (maxCost * 1.15)) : raceMode === "fastest" ? (1 - l.days / 7.5) : (l.co2 / Math.max(1, qty * 2.0));
+    const pctW = Math.max(16, Math.min(96, Math.round(score * 100)));
+    return `<div class="race-lane ${i === 3 ? "winner" : ""}">
+      <div><b>${l.name}</b></div>
+      <div class="race-track"><div class="race-bar" style="width:${pctW}%"></div><span class="race-racer" style="left:${pctW}%">${l.icon}</span></div>
+      <div class="race-metrics"><span><b>${inr(l.cost)}</b></span><span>⏱ ${l.days} d</span><span>🌱 ${l.co2} t</span></div>
+    </div>`;
+  }).join("");
+}
+$("#loadSlider").addEventListener("input", renderRace);
+renderRace();
+
+// =========================================================================
+// 4. 13 WORKFLOW STEPS (SCROLLABLE + HOVER LIFT + DRAG) + 4 WORKSPACES + FAQ
+// =========================================================================
+const STEPS = [
+  ["Register waste","Factory lists available industrial waste.","🏭"],
+  ["AI identifies","ONNX vision predicts top-3 categories with confidence.","📷"],
+  ["Read reports","PDF/OCR + Groq extracts contamination & moisture.","📄"],
+  ["State demand","Manufacturer types a need in plain English.","💬"],
+  ["Discover","NetworkX finds direct, substitute & multi-stage paths.","🕸"],
+  ["Check quality","Checked against ReMA/ISRI limits; blocks unsafe lots.","🛡"],
+  ["Optimise","OR-Tools picks lowest-cost mix within capacity & deadline.","⚡"],
+  ["Cost & yield","Material, processing & transport per usable tonne.","📊"],
+  ["Explain","Every plan shows savings vs virgin & knowledge references.","🧠"],
+  ["Approve","Buyer and every seller approve before reservation.","🤝"],
+  ["Reserve & passport","Atomic DB lock + printable QR material passport.","🔒"],
+  ["Deliver","Receiving team scans QR and accepts or rejects on site.","🚚"],
+  ["Recover","Supplier cancels? Replacement plan built automatically.","🔄"]
+];
+$("#stepsTrack").innerHTML = STEPS.map((s, i) => `<div class="wf-step-card">
+  <div class="num"><span>STEP ${String(i + 1).padStart(2, "0")}</span><span class="tick-badge">✓</span></div>
+  <h3>${s[0]}</h3><p>${s[1]}</p></div>`).join("");
+
+const stepsBox = $("#stepsBox"), stepsBand = $("#stepsBand");
+$("#stepPrev").onclick = () => { stepsBox.scrollBy({ left: -320, behavior: "smooth" }); };
+$("#stepNext").onclick = () => { stepsBox.scrollBy({ left: 320, behavior: "smooth" }); };
+
+// Auto-slide sideways & tick off step checkmarks as user scrolls vertically past #stepsBand
+window.addEventListener("scroll", () => {
+  const r = stepsBand.getBoundingClientRect();
+  const prog = Math.min(1, Math.max(0, (window.innerHeight * 0.8 - r.top) / (window.innerHeight * 0.7 + r.height * 0.5)));
+  const maxScroll = Math.max(0, stepsBox.scrollWidth - stepsBox.clientWidth);
+  if (!isDown) stepsBox.scrollLeft = prog * maxScroll;
+  const activeCount = Math.ceil(prog * STEPS.length);
+  $$(".wf-step-card").forEach((el, idx) => el.classList.toggle("checked", idx < activeCount));
+}, { passive: true });
+
+// Drag-to-scroll on stepsBox
+let isDown = false, startX = 0, scrollLeft = 0;
+stepsBox.addEventListener("mousedown", (e) => { isDown = true; startX = e.pageX - stepsBox.offsetLeft; scrollLeft = stepsBox.scrollLeft; });
+window.addEventListener("mouseup", () => { isDown = false; });
+stepsBox.addEventListener("mousemove", (e) => {
+  if (!isDown) return;
+  e.preventDefault();
+  stepsBox.scrollLeft = scrollLeft - (e.pageX - stepsBox.offsetLeft - startX) * 1.4;
+});
+
+$$(".role-card").forEach((c) => c.onclick = async () => { await setSession(c.dataset.role); location.href = ROLE_HOME[c.dataset.role]; });
+$$(".faq-q").forEach((btn) => btn.onclick = () => {
+  const item = btn.parentElement; const open = item.classList.toggle("open");
+  btn.querySelector("span").textContent = open ? "−" : "+";
+});
+
+// =========================================================================
+// 5. REPEATABLE INTERACTIVE "LOAD A BALE" FINALE
+// =========================================================================
+let bales = 0;
+function resetBales() {
+  bales = 0;
+  [1, 2, 3].forEach((i) => $("#bale" + i).classList.remove("loaded"));
+  $("#finaleTruck").classList.remove("drive");
+  $("#wordmark").classList.remove("show");
+  $("#baleCount").textContent = "0";
+  $("#ftLoad").textContent = "0 / 3 bales";
+  $("#loadBaleBtn").disabled = false;
+}
+$("#retryBaleBtn").onclick = resetBales;
+$("#loadBaleBtn").onclick = () => {
+  if (bales >= 3) {
+    resetBales();
+    return;
+  }
+  bales++;
+  $("#bale" + bales).classList.add("loaded");
+  $("#baleCount").textContent = String(bales);
+  $("#ftLoad").textContent = `${bales} / 3 bales`;
+  if (bales === 3) {
+    $("#loadBaleBtn").disabled = true;
+    setTimeout(() => {
+      $("#finaleTruck").classList.add("drive");
+      $("#wordmark").classList.add("show");
+      $("#loadBaleBtn").disabled = false;
+    }, 380);
+  }
+};
+</script>
+{% endblock %}

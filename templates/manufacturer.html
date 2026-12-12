@@ -1,0 +1,103 @@
+{% extends "base.html" %}{% block title %}Smart matching{% endblock %}
+{% block content %}
+<div class="row" style="margin-bottom:12px"><h1 style="margin:0">Smart matching</h1><div class="auto small muted">Acting as</div><select id="org" style="max-width:380px"></select></div>
+<div class="grid g-side">
+  <section>
+    <div class="card">
+      <h2>What do you need?</h2>
+      <textarea id="nl" rows="3" placeholder='e.g. "Need 12 tonnes of food-grade rPET pellets within 150 km, under ₹90,000 per tonne, in 2 weeks"'></textarea>
+      <div id="examples" style="display:flex;flex-wrap:wrap;gap:4px;margin:8px 0"></div>
+      <div class="row"><button class="btn auto" id="parseBtn">✨ Understand my request</button><span class="small muted">Groq extracts the fields; you confirm them before anything runs.</span></div>
+      <form id="demandForm" style="margin-top:12px">
+        <div id="parseInfo"></div>
+        <div class="row"><div><label>Material</label><select name="material" id="material"></select></div><div><label>Quantity (t)</label><input name="quantity_t" type="number" step="0.1" min="0.1" required></div></div>
+        <div class="row"><div><label>Max distance (km)</label><input name="max_distance_km" type="number" min="1"></div><div><label>Max price (₹/t)</label><input name="max_price_inr_per_t" type="number" min="1"></div><div><label>Deadline (days)</label><input name="deadline_days" type="number" min="1"></div></div>
+        <div class="row" style="margin-top:12px"><button class="btn auto" id="matchBtn">🔍 Find recovery plans</button></div>
+      </form>
+    </div>
+    <div class="card" style="margin-top:18px"><h2>My requests</h2><div class="table-wrap"><table id="demands"></table></div></div>
+  </section>
+  <section>
+    <div class="card"><div class="row"><h2 style="margin:0">Recommended plans</h2><span class="auto small muted" id="matchMeta"></span></div>
+      <div id="plans" style="margin-top:12px"><div class="empty">Describe a need, or pick one of your requests to see ranked supplier and pathway plans.</div></div>
+      <div id="map" class="map" style="display:none;height:300px;margin-top:10px"></div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">{% endblock %}
+{% block scripts %}<script src="/static/vendor/leaflet/leaflet.js"></script><script>
+const EX = ["Need 12 tonnes of food-grade rPET pellets within 150 km under ₹90,000/t", "Looking for 8 t recycled kraft pulp within 250 km in 3 weeks", "Want 15 t particle board feedstock, max 400 km"];
+$("#examples").innerHTML = EX.map((e) => `<span class="chip clickable" style="white-space:normal;text-align:left">${esc(e)}</span>`).join("");
+$$("#examples .chip").forEach((c) => c.onclick = () => { $("#nl").value = c.textContent; });
+let parsedBy = null, map, layers = [];
+(async () => {
+  await orgPicker($("#org"), "manufacturer");
+  const m = await meta();
+  $("#material").innerHTML = m.materials.map((x) => `<option>${esc(x.material)}</option>`).join("");
+  const me = m.manufacturers.find((x) => x.manufacturer_id === $("#org").value);
+  if (me) $("#material").value = me.primary_need;
+  loadDemands();
+})();
+$("#parseBtn").onclick = async () => {
+  const btn = $("#parseBtn"); busy(btn, true, "Reading…");
+  try {
+    const r = await api("/api/demands/parse", {method: "POST", body: {text: $("#nl").value}});
+    const F = $("#demandForm"); parsedBy = r.parsed_by;
+    for (const [k, v] of Object.entries(r.parsed)) if (v != null && F[k]) F[k].value = v;
+    $("#parseInfo").innerHTML = `<div class="alert info small"><span class="chip ai">${esc(r.parsed_by)}</span> Please check the fields below.${r.missing.length ? ` Missing: <b>${r.missing.join(", ")}</b>.` : ""}</div>`;
+  } catch (e) { $("#parseInfo").innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; }
+  busy(btn, false);
+};
+$("#demandForm").addEventListener("submit", async (e) => {
+  e.preventDefault(); const F = e.target, btn = $("#matchBtn"); busy(btn, true, "Optimising…");
+  const num = (v) => v === "" ? null : +v;
+  try {
+    const d = await api("/api/demands", {method: "POST", body: {manufacturer_id: $("#org").value, material: F.material.value, quantity_t: +F.quantity_t.value,
+      max_distance_km: num(F.max_distance_km.value), max_price_inr_per_t: num(F.max_price_inr_per_t.value), deadline_days: num(F.deadline_days.value), raw_text: $("#nl").value || null, parsed_by: parsedBy}});
+    await runMatch(d.demand_id); loadDemands();
+  } catch (err) { toast(err.message, "error"); }
+  busy(btn, false);
+});
+async function runMatch(id) {
+  $("#plans").innerHTML = '<div class="empty"><span class="spinner dark"></span> Searching pathways and optimising suppliers…</div>';
+  const r = await api(`/api/demands/${id}/match`, {method: "POST"});
+  $("#matchMeta").textContent = `${r.candidates} candidate batches · ${r.rejected.length} rejected · ${r.elapsed_ms} ms`;
+  showPlans(r.plans, r.rejected);
+}
+async function showPlans(plans, rejected = []) {
+  const viable = plans.filter((p) => p.viable);
+  const bad = plans.filter((p) => !p.viable);
+  let html = viable.map((p, i) => planCard(p, {best: i === 0})).join("");
+  if (!viable.length) html += `<div class="alert bad">No economically viable, quality-approved plan was found. ${bad.length ? "Auto-rejected options are listed below with reasons." : ""}</div>`;
+  if (bad.length) html += `<details><summary class="small">Auto-rejected options (${bad.length})</summary>${bad.map((p) => planCard(p)).join("")}</details>`;
+  if (rejected.length) html += `<details><summary class="small">Batches excluded by automation (${rejected.length})</summary><table>${rejected.map((r) => `<tr><td>${esc(r.batch_id)}</td><td>${esc(r.material)}</td><td>${esc(r.reason)}</td></tr>`).join("")}</table></details>`;
+  $("#plans").innerHTML = html;
+  const best = viable[0] || plans[0];
+  if (best) drawPlanMap(best);
+}
+function drawPlanMap(p) {
+  $("#map").style.display = "block";
+  if (!map) map = baseMap("map");
+  layers.forEach((l) => map.removeLayer(l)); layers = [];
+  const pts = [];
+  (p.allocations || []).forEach((a) => { const st = a.route?.stops || []; const l = drawRoute(map, st); if (l) layers.push(l);
+    if (st[0]) { layers.push(L.marker([st[0].lat, st[0].lon], {icon: ICON("#26292c", "🏭")}).bindPopup(esc(a.factory_name)).addTo(map)); pts.push(...st.map((s) => [s.lat, s.lon])); } });
+  if (p.manufacturer) layers.push(L.marker([p.manufacturer.lat, p.manufacturer.lon], {icon: ICON("#1f5f3a", "⚙")}).bindPopup(esc(p.manufacturer.name)).addTo(map));
+  if (pts.length) map.fitBounds(pts, {padding: [20, 20]});
+  setTimeout(() => map.invalidateSize(), 50);
+}
+async function loadDemands() {
+  const ds = await api(`/api/demands?manufacturer_id=${$("#org").value}`);
+  $("#demands").innerHTML = `<tr><th>Request</th><th>Qty</th><th>Status</th><th></th></tr>` + (ds.map((d) => `<tr><td>${esc(d.material)}<div class="tiny muted">${esc(d.demand_id)} ${d.raw_text ? "· “" + esc(d.raw_text.slice(0, 60)) + "”" : ""}</div></td><td>${tons(d.quantity_t)}</td><td>${chip(d.status)}</td>
+    <td><button class="btn secondary sm" onclick="viewDemand('${d.demand_id}')">Plans</button> <button class="btn secondary sm" onclick="runMatch('${d.demand_id}')">Re-run</button></td></tr>`).join("") || `<tr><td class="empty" colspan=4>No requests yet.</td></tr>`);
+}
+async function viewDemand(id) {
+  const ps = await api(`/api/plans?demand_id=${id}`);
+  const live = ps.filter((p) => !["superseded"].includes(p.status));
+  if (!live.length) return runMatch(id);
+  const full = await Promise.all(live.slice(0, 6).map((p) => api(`/api/plans/${p.plan_id}`)));
+  $("#matchMeta").textContent = `Request ${id}`; showPlans(full);
+}
+document.addEventListener("plan-updated", loadDemands);
+</script>{% endblock %}

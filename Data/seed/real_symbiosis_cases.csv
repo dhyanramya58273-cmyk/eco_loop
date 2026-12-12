@@ -1,0 +1,21 @@
+case_id,cluster,sender_sector,receiver_sector,waste_stream,target_material,category,notes,source
+IS01,Kalundborg (Denmark),Beverage bottling,Plastic packaging,PET bottle scrap,rPET pellets (food-grade),Plastic,Closed-loop bottle-to-bottle SSP decontamination,Kalundborg Symbiosis Annual Report / Ellen MacArthur Foundation
+IS02,Kalundborg (Denmark),Pharmaceuticals,Building materials,Gypsum & wood pallets,Particle board feedstock,Wood,Industrial pallet & wood residue recovery,Kalundborg Symbiosis Case Registry
+IS03,NISP (UK),Food & retail logistics,Paper mill,Corrugated cardboard (OCC),Recycled kraft pulp,Paper and cardboard,Baled OCC repulped for linerboard production,National Industrial Symbiosis Programme (NISP) UK
+IS04,NISP (UK),Automotive machining,Aluminium foundry,Aluminium turnings,Secondary aluminium ingot,Metal,De-oiled briquetted swarf remelted into alloy ingot,NISP UK / ReMA Nonferrous Casebook
+IS05,NISP (UK),Chemical packaging,Pipe extrusion,HDPE drum scrap,HDPE regrind,Plastic,Shredded & washed industrial HDPE drums,NISP UK Resource Efficiency Archive
+IS06,SYMBA EU (Spain),Garment manufacturing,Spinning mill,Cotton cutting waste,Recycled cotton yarn,Textile,Garnetting/opening of pre-consumer cotton clips,SYMBA Horizon Europe IS Database v3.0
+IS07,SYMBA EU (Italy),Furniture & joinery,Biomass energy,Sawdust,Wood pellets,Wood,Dried & pelletized wood-working sawdust,SYMBA Horizon Europe IS Database v3.0
+IS08,SYMBA EU (France),Commercial offices,Tissue & printing mill,Mixed office paper,Deinked pulp,Paper and cardboard,Deinked secondary fibre replacing virgin pulp,SYMBA Horizon Europe IS Database v3.0
+IS09,Kwinana (Australia),Metal fabrication,Steelworks,Steel offcuts,Shredded steel scrap,Metal,EAF feedstock from regional fabrication offcuts,Kwinana Industrial Area Symbiosis Study (Curtin Univ.)
+IS10,Ulsan (South Korea),Electrical cabling,Copper refinery,Copper wire scrap,Copper granules,Metal,Granulation & air-table separation of copper,Ulsan Eco-Industrial Park Case Series
+IS11,Tiruppur (India),Knitwear apparel,Home textiles,Cotton cutting waste,Opened cotton fibre,Textile,Mechanical fibre opening in Tiruppur textile cluster,TERI / GIZ Tiruppur Circular Textile Cluster Report
+IS12,Tiruppur (India),Beverage collection,Polyester yarn mill,PET bottle scrap,Recycled polyester fibre,Plastic,Flake-to-fibre spinning for apparel polyester,CII-ITC Sustainability Textile Symbiosis Brief
+IS13,Peenya Bengaluru (India),CNC precision engineering,Die-casting foundry,Aluminium turnings,Aluminium briquettes,Metal,Briquetting cuts melt loss from 18% to <5%,Peenya Industrial Association / BEE SME Cluster Study
+IS14,Sriperumbudur (India),Auto & electronics logistics,Corrugated box plant,Corrugated cardboard (OCC),Baled OCC,Paper and cardboard,Hub-and-spoke OCC baling across OEM suppliers,CII GreenCo Supply Chain Casebook
+IS15,Guigang (China),Textile dyeing & weaving,Non-woven felts,Polyester fabric waste,Recycled polyester fibre,Textile,Shredding & melt spinning of selvedge trimmings,UNIDO Eco-Industrial Parks Handbook
+IS16,Styria (Austria),Warehouse distribution,Particleboard plant,Pallet wood waste,Wood chips,Wood,De-nailing & chipping of damaged Euro pallets,Styrian Recycling Network (Austrian EPA)
+IS17,Rotterdam (Netherlands),Greenhouse & stretch film,Agricultural pipe,Mixed LDPE film,LDPE agglomerate,Plastic,Agglomeration of post-commercial LDPE wrap,Port of Rotterdam Circular Plastics Initiative
+IS18,Bielefeld (Germany),Timber & sawmill,Panel board mill,Wood chips,Particle board feedstock,Wood,Screened sawmill chips replacing virgin roundwood,German Federal Environment Agency (UBA) IS Cases
+IS19,Chakan Pune (India),Sheet metal stamping,Foundry & rolling mill,Steel offcuts,Shredded steel scrap,Metal,Shearing & baling of automotive stamping skeletons,UNIDO-India Industrial Symbiosis Pilot
+IS20,Hosur (India),Packaging converters,Fibre-grade spinning,Washed PET flakes,rPET pellets (fibre-grade),Plastic,Extrusion pelletizing of washed clear PET flake,CPCB Plastic Waste Management Compendium
