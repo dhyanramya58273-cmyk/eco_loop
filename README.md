@@ -1,84 +1,110 @@
 # EcoLoopChain
 
-AI-powered industrial waste-to-resource recovery web app: FastAPI · FastEmbed (BAAI/bge-small-en-v1.5) · Supabase Postgres · Groq (openai/gpt-oss-20b) · NetworkX · OR-Tools · Digital Twin. Every tool used is free or free-tier.
+**EcoLoopChain** is an industrial symbiosis & circular logistics platform that turns one factory's waste into another manufacturer's verified raw material. It pairs **AI-assisted intake** (ONNX vision + PDF/OCR + Groq) with a **deterministic optimization & reservation engine** (NetworkX + OR-Tools SCIP MILP + atomic SQL transactions).
 
-## Run locally (5 minutes)
+---
+
+## How the Project Works
+
+1. **Waste Intake & Quality Gate (`/generator`)**
+   - A waste generator uploads a photo of the scrap and an optional lab report (PDF, image, or `.txt`).
+   - `vision.py` runs the local ONNX waste classifier (`models/waste_classifier.onnx`) and returns the **top-3 material category predictions** with confidence scores for human confirmation.
+   - `documents.py` extracts contamination %, moisture %, and lab details via `pdfplumber` / OCR + Groq (with regex fallback).
+   - `engine.check_quality()` validates the batch against ReMA/ISRI-aligned standards (`Data/seed/quality_standards.csv`) and blocks batches missing mandatory lab verification.
+
+2. **Natural-Language Demand & Pathway Discovery (`/manufacturer`)**
+   - A manufacturer enters a requirement in plain English (e.g. *"20 t of food-grade rPET pellets within 400 km under ₹60,000/t"*).
+   - `nlp.py` parses material, quantity, distance, price ceiling, and deadline into a structured demand.
+   - `graph.py` (NetworkX) traverses `material_transformation_rules.csv` and `material_compatibility.csv` to discover direct matches, approved substitutes, and **multi-stage recovery pathways** (e.g. *PET bottle scrap → Sorted bales → Washed flakes → Food-grade rPET pellets*).
+
+3. **Deterministic OR-Tools Optimisation (`engine.py`)**
+   - `engine.build_candidates()` filters batches by distance, quality status, and **delivery deadline** (`distance / 40 kmph + stages × 0.5 days`).
+   - `engine.optimize()` solves a Mixed-Integer Linear Program (OR-Tools SCIP) to minimize total delivered cost (**material + multi-stage processing + road transport + ₹2,500 fixed pickup**), while enforcing **batch availability** and **facility daily capacity (`capacity_t_per_day`)**.
+   - Every plan displays savings vs. virgin material, a Chart.js cost breakdown, inventory before/after, and a one-click **WhatsApp supplier offer** + **printable Offer PDF**.
+
+4. **Human Approval, Atomic Reservation & QR Passports (`/approvals`, `/plans/{id}`, `/passport/{id}`)**
+   - Both the buyer and every assigned seller must approve a plan—nothing is reserved automatically.
+   - Once all parties approve, `workflow.reserve()` decrements `batches.available_t` inside a **single atomic SQL transaction** (`available_t >= qty`), preventing double-booking (returning `409 Conflict` if stock was taken) and issuing a **QR Material Passport** for each allocation.
+
+5. **On-Site Handover & Autonomous Recovery (`/collector`, `/admin`)**
+   - Drivers and receiving teams scan the QR code (`/passport/{id}`) to **Dispatch**, **Accept**, or **Reject** on site.
+   - If a supplier cancels a batch or a load fails inspection on arrival, `workflow.cancel_batch()` / `passport_event("reject")` automatically releases unaffected tonnes, marks the plan disrupted, and re-runs OR-Tools excluding the failed batch to propose a replacement plan in milliseconds.
+
+6. **Digital Twin, Impact & AI Copilot (`/twin`, `/impact`, `/copilot`)**
+   - **Digital Twin (`/twin`)**: Simulates a full month of orders twice—*Usual way* (nearest supplier, no pre-shipment gate, phone recovery) vs. *With EcoLoop*—and replays deliveries on an interactive map.
+   - **Impact (`/impact`)**: Tracks tonnes diverted, CO₂e avoided, ₹ saved vs. virgin, equivalent mature trees/year, and 20 documented real-world industrial symbiosis benchmarks (`Data/seed/real_symbiosis_cases.csv`).
+   - **AI Copilot (`/copilot`)**: Grounded RAG Q&A (`FastEmbed` + `Data/supabase/` chunks + Groq, with TF-IDF fallback and post-LLM guardrails).
+
+---
+
+## How the Components Connect
+
+```text
+┌─────────────────────────────────────────────────────────────────────────┐
+│  Frontend (Jinja2 + Vanilla JS + Three.js + Leaflet + Chart.js)         │
+│  / (3D Journey) · /overview · /login · /generator · /manufacturer       │
+│  /collector · /map · /approvals · /twin · /impact · /copilot · /admin   │
+└───────────────────────────────────┬─────────────────────────────────────┘
+                                    │ REST JSON + SSE (/api/*)
+┌───────────────────────────────────▼─────────────────────────────────────┐
+│  FastAPI Application (app/main.py)                                      │
+│  ├── app/routers/pages.py   HTML views & role session cookies           │
+│  └── app/routers/api.py     Intake, matching, approvals, QR, twin, RAG  │
+└───────────────────────────────────┬─────────────────────────────────────┘
+                                    │
+┌───────────────────────────────────▼─────────────────────────────────────┐
+│  Core Services (app/services/)                                          │
+│  ├── workflow.py   Orchestrates intake, approvals, atomic reserve, SSE  │
+│  ├── engine.py     Quality gate + OR-Tools SCIP MILP + route optimiser  │
+│  ├── graph.py      NetworkX multi-stage material transformation graph   │
+│  ├── twin.py       Baseline vs. EcoLoop discrete-event simulator        │
+│  ├── vision.py     ONNX Runtime waste photo classifier                  │
+│  ├── documents.py  PDF/OCR + Groq lab report extractor                  │
+│  ├── nlp.py        Natural-language demand parser                       │
+│  └── knowledge.py  FastEmbed / TF-IDF RAG + guardrails                  │
+└───────────────────────────────────┬─────────────────────────────────────┘
+                                    │ SQLAlchemy 2.0
+┌───────────────────────────────────▼─────────────────────────────────────┐
+│  Storage Layer (app/db.py)                                              │
+│  ├── Local SQLite (Data/ecoloop.db) — default zero-config fallback      │
+│  └── Supabase Postgres (via DATABASE_URL) + pgvector (knowledge_chunks) │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Quick Start
 
 ```bash
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+# 1. Create virtual environment and install dependencies
+python -m venv .venv
+# Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env                                     # add GROQ_API_KEY (optional), DATABASE_URL (optional)
+
+# 2. Configure environment (optional — runs locally on SQLite + fallbacks without keys)
+cp .env.example .env
+
+# 3. Start the server
 uvicorn app.main:app --reload
 ```
-Open http://localhost:8000 and pick a workspace. With no keys the app runs on SQLite and deterministic fallbacks, so every flow still works.
+
+Open **http://localhost:8000/** for the 3D Journey intro, or **http://localhost:8000/login** to pick a role (`Waste generator`, `Manufacturer`, `Collector / processor`, or `Admin`).
+
+### Run Tests
 
 ```bash
-pytest -q          # 18 acceptance tests, run fully offline
+pytest -q
 ```
 
-## Connect the free-tier services
+All **21 acceptance tests** in `tests/test_ecoloop.py` run offline against an isolated SQLite database.
 
-| Service | What to do | Env var |
+---
+
+## Environment Variables (`.env`)
+
+| Variable | Purpose | Required |
 |---|---|---|
-| **Groq** | Create a key at console.groq.com | `GROQ_API_KEY` |
-| **Supabase** | Create a project, then Project Settings → Database → Connection string → *Session pooler* URI. Optionally run `Data/supabase/schema.sql` in the SQL editor (the app also creates tables and seeds them on first start). | `DATABASE_URL` |
-| **Supabase pgvector** (optional) | `python ingestion/embed_and_store.py` uploads the 544 knowledge chunks | `SUPABASE_URL`, `SUPABASE_KEY` |
-| **Vision model** | Open `notebooks/train_waste_classifier.ipynb` in Google Colab (free T4), upload `Data/dataset-resized.zip`, run all cells, then put `waste_classifier.onnx` and `waste_labels.json` into `models/` | — |
-
-## Deploy on Render (free)
-1. Push this folder to a GitHub repo (`.env` is git-ignored).
-2. Render → New → Blueprint → select the repo (uses `render.yaml` + `Dockerfile`, which installs Tesseract OCR).
-3. Set `DATABASE_URL` (Supabase, so data survives restarts), `GROQ_API_KEY`, and `BASE_URL` (your Render URL, used inside QR codes).
-
-## Project layout
-```
-app/
-  main.py               FastAPI app factory, startup (DB init + seed, KB warm-up)
-  config.py             env settings and cost-model assumptions
-  db.py                 SQLite / Supabase Postgres layer, audit log
-  routers/api.py        JSON API (see below)
-  routers/pages.py      HTML pages (Jinja2)
-  services/
-    graph.py            NetworkX material transformation graph (multi-stage pathways, yields)
-    engine.py           quality gate, candidate search, OR-Tools MILP, cost/yield, plan options
-    workflow.py         intake, demand, matching, approvals, atomic reservation, recovery, passports, stats
-    twin.py             digital twin: conventional vs EcoLoop on the same simulated scenario
-    knowledge.py        RAG copilot over Data/supabase (FastEmbed, TF-IDF fallback) + guardrails
-    nlp.py              natural-language demand parsing (Groq JSON + regex fallback)
-    documents.py        quality-report extraction (pdfplumber / Tesseract + Groq + regex fallback)
-    vision.py           ONNX waste-photo classifier with manual-confirmation fallback
-    llm.py              Groq client with fallback model and failure tracking
-    events.py           Server-Sent Events for live alerts
-templates/, static/     UI (forest green / charcoal / white), Leaflet + Chart.js vendored locally
-agents/, retrieval/, ingestion/   your original pipeline (paths fixed to Data/)
-Data/seed/              11 synthetic internal datasets (scripts/generate_seed_data.py)
-tests/                  18 Pytest acceptance tests
-```
-
-## Pages
-| URL | Who | What |
-|---|---|---|
-| `/` | everyone | value proposition, interactive 13-step walkthrough, role picker, live KPIs |
-| `/generator` | waste generator | photo → AI category, report → extracted properties, confirm & publish, inventory, offers to approve |
-| `/manufacturer` | manufacturer | plain-English demand → parsed form → ranked plans with cost/yield, pathways, route map, "Why this plan?" drawer, approval |
-| `/collector` | collector/processor | pickups list + map, dispatch, processing network |
-| `/approvals` | all | human-in-the-loop queue, replacement plans, live activity feed |
-| `/plans/{id}` | all | plan detail, route map, QR passports, audit trail |
-| `/passport/{id}` | drivers / receiving | mobile QR passport: origin, quantity, evidence, history, accept/reject |
-| `/map` | all | Leaflet + OpenStreetMap logistics view with layers |
-| `/twin` | all | scenario sliders and calculated comparison |
-| `/copilot` | all | cited RAG answers over SYMBA / ReMA / CPCB |
-| `/admin` | admin | KPIs, AI & automation audit log, health and fallbacks, disruption drill, transactions |
-
-## API (all JSON, under `/api`)
-`GET health` · `POST session` · `GET meta` · `POST intake/classify` · `POST intake/extract` · `POST/GET batches` · `GET batches/{id}` · `POST batches/{id}/cancel` · `POST demands/parse` · `POST/GET demands` · `POST demands/{id}/match` · `GET plans` · `GET plans/{id}` · `POST plans/{id}/approve` · `GET graph` · `GET pathways` · `GET passports` · `GET passports/{id}` · `GET passports/{id}/qr.png` · `POST passports/{id}/{dispatch|accept|reject}` · `POST rag/ask` · `POST twin/run` · `GET events` (SSE) · `GET events/recent` · `GET audit` · `GET stats` · `GET transactions` · `GET map`. Interactive docs: `/docs`.
-
-## Assumptions, simulated data and known limitations
-- All factories, manufacturers, facilities, inventory, prices, quality reports and past transactions are **synthetic** (`is_synthetic = true`), placed at real Karnataka / Tamil Nadu industrial hubs. Quality thresholds reference ReMA/ISRI 2026 and SYMBA but the numbers are demo values.
-- Cost model: material price + processing cost per stage + road transport (`haversine × 1.25`, ₹6 per t·km) + ₹2,500 fixed pickup. CO₂e avoided uses fixed per-category factors (Plastic 1.5, Metal 4.0, Textile 3.0, Paper 0.9, Wood 0.4 t/t).
-- LLMs only extract and explain. Every price, yield, quantity, reservation and graph search is deterministic Python / OR-Tools.
-- The vision model is not included yet (train it with the notebook). Until then category selection is manual. Wood is not in TrashNet/RealWaste, so wood photos always need manual confirmation.
-- Without internet access to Hugging Face, the copilot falls back to TF-IDF retrieval, which is weaker than FastEmbed.
-- The Cambridge IS dataset mentioned in the docs is not included.
-- Roles use a demo session cookie (no passwords). Add Supabase Auth before real use.
-- On Render's free tier the local SQLite file is wiped on redeploy; use Supabase via `DATABASE_URL` for persistence.
+| `GROQ_API_KEY` | Groq LLM for demand parsing, lab report OCR/extraction & Copilot | Optional (regex/deterministic fallback active if unset) |
+| `DATABASE_URL` | Supabase Postgres Session Pooler URI (`postgresql://...`) | Optional (defaults to local `Data/ecoloop.db`) |
+| `SUPABASE_URL` / `SUPABASE_KEY` | Used by `ingestion/embed_and_store.py` for pgvector upload | Optional |
+| `BASE_URL` | Public URL encoded inside generated QR passports | Optional (defaults to `http://localhost:8000`) |
